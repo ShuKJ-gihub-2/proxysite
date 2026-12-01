@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Secure Proxy</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+    #bar { padding: 10px; background: #222; color: white; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input { padding: 8px; font-size: 14px; border-radius: 4px; border: none; }
+    #urlInput { flex: 1; min-width: 200px; }
+    button { padding: 8px 14px; font-size: 14px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+    button.settings-btn { background: #555; }
+    #settingsPanel { display: none; padding: 10px; background: #444; color: white; gap: 8px; flex-wrap: wrap; }
+    #settingsPanel input { flex: 1; min-width: 180px; }
+    iframe { flex: 1; border: none; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <!-- メイン操作バー -->
+  <div id="bar">
+    <input type="url" id="urlInput" placeholder="https://example.com" required>
+    <button onclick="loadPage()">開く</button>
+    <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
+  </div>
+
+  <!-- 設定パネル（初回のみ入力） -->
+  <div id="settingsPanel">
+    <input type="text" id="gasUrlInput" placeholder="GASのウェブアプリURL">
+    <input type="password" id="keyInput" placeholder="合言葉 (MY_SECRET_KEY)">
+    <button onclick="saveSettings()">保存</button>
+  </div>
+
+  <iframe id="viewer"></iframe>
+
+  <script>
+    // ページ読み込み時に保存済みの設定を復元
+    window.onload = () => {
+      const savedGasUrl = localStorage.getItem("proxy_gas_url") || "";
+      const savedKey = localStorage.getItem("proxy_secret_key") || "";
+      document.getElementById("gasUrlInput").value = savedGasUrl;
+      document.getElementById("keyInput").value = savedKey;
+
+      // 未設定の場合は設定パネルを自動で開く
+      if (!savedGasUrl || !savedKey) {
+        document.getElementById("settingsPanel").style.display = "flex";
+      }
+    };
+
+    function toggleSettings() {
+      const panel = document.getElementById("settingsPanel");
+      panel.style.display = panel.style.display === "none" ? "flex" : "none";
+    }
+
+    function saveSettings() {
+      const gasUrl = document.getElementById("gasUrlInput").value.trim();
+      const key = document.getElementById("keyInput").value.trim();
+      localStorage.setItem("proxy_gas_url", gasUrl);
+      localStorage.setItem("proxy_secret_key", key);
+      alert("設定をブラウザに保存しました！");
+      toggleSettings();
+    }
+
+    function loadPage() {
+      const targetUrl = document.getElementById("urlInput").value.trim();
+      const gasUrl = localStorage.getItem("proxy_gas_url");
+      const key = localStorage.getItem("proxy_secret_key");
+
+      if (!gasUrl || !key) {
+        alert("先に「⚙️ 設定」からGASのURLと合言葉を保存してください。");
+        document.getElementById("settingsPanel").style.display = "flex";
+        return;
+      }
+      if (!targetUrl) return;
+
+      const proxyUrl = `${gasUrl}?url=${encodeURIComponent(targetUrl)}&key=${encodeURIComponent(key)}`;
+      document.getElementById("viewer").src = proxyUrl;
+    }
+  </script>
+
+</body>
+</html>
